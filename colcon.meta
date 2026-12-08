@@ -1,0 +1,4 @@
+names:
+  dynamixel_workbench_toolbox:
+    cmake-args:
+      - -DCMAKE_CXX_FLAGS_INIT=-Wno-vla

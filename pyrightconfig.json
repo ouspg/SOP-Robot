@@ -34,16 +34,21 @@
         {
             "root": ".",
             "extraPaths": [
+                "src/behaviour",
+                "src/core",
                 "src/face_tracker",
                 "src/face_tracker_movement",
                 "src/full_demo",
                 "src/hand_gestures",
+                "src/inmoov_i2",
                 "src/jaw_movement",
                 "src/llm_package",
+                "src/perception",
                 "src/sst_package",
                 "src/tts_package",
                 "src/unified_arms",
-                "install/face_tracker_msgs/lib/python3.12/site-packages"
+                "install/face_tracker_msgs/lib/python3.12/site-packages",
+                "install/interface/lib/python3.12/site-packages"
             ]
         }
     ]

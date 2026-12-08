@@ -3,7 +3,11 @@ node_runner.py
 
 This module provides a helper function to start rclpy and run a Node
 """
+
+import contextlib
+
 import rclpy
+from rclpy.executors import ExternalShutdownException
 
 
 def run_node(node_class):
@@ -14,10 +18,8 @@ def run_node(node_class):
     node = node_class()
 
     try:
-        try:
+        with contextlib.suppress(KeyboardInterrupt, ExternalShutdownException):
             rclpy.spin(node)
-        except KeyboardInterrupt:
-            pass
     finally:
         if node is not None:
             node.destroy_node()

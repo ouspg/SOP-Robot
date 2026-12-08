@@ -56,9 +56,21 @@ Converts detected face positions into movement commands.
 
 **Operation:**
 1. Selects the largest face to track
-2. Calculates angular error between face and camera center
-3. If error > `head_movement_threshold`: sends head movement command
-4. Otherwise: sends eye movement command for precise tracking
+2. Calculates the signed angular error `center - image_middle` between face and image center
+3. Proportional control: each command is `error * centering_gain` (the fraction of the
+   remaining error the next movement should consume), so the error shrinks by
+   `(1 - centering_gain)` per step and the loop converges without overshoot
+4. If horizontal error > `head_movement_threshold`: the head turns toward the face
+5. Otherwise the horizontal error is centered by the eyes; vertical error is always
+   centered by the eyes
+6. If both horizontal and vertical errors are within `centering_tolerance`: the face
+   counts as centered and no command is sent (the head and eyes rest)
+
+The commanded angles are camera angles; HeadMovementNode converts them to joint
+deltas with its camera-to-servo coefficients, and every effector rotates the camera
+*toward* the face. All three (error sign, coefficients, physical camera movement)
+must keep consistent signs for the loop to converge — `tests/test_face_track.py`
+pins this down with a closed-loop hardware simulation.
 
 ### ROS2 Parameters
 
@@ -71,6 +83,8 @@ Converts detected face positions into movement commands.
 | `priority_face_track` | int | 2 | Face tracking priority |
 | `tracking_goal_min_interval` | double | 0.1 | Minimum interval between movement commands (s) |
 | `head_movement_threshold` | double | 0.15 | Angular threshold for head movement (rad) |
+| `centering_tolerance` | double | 0.03 | Within this angular error the face counts as centered (rad) |
+| `centering_gain` | double | 0.5 | Proportional gain for face-centering movements |
 
 ## HeadMovementNode
 
@@ -81,10 +95,14 @@ Receives movement commands and controls the robot's head and eyes via `FollowJoi
 - `/head_gesture_command` (`std_msgs/String`) – gesture commands (`nod`, `shake`)
 - `/head_controller/controller_state` – head joint state
 - `/eyes_controller/controller_state` – eye joint state
+- `/faces` (`face_tracker_msgs/Faces`) – used only to know when faces were last detected (idle suppression)
 
 **Action clients:**
 - `/head_controller/follow_joint_trajectory`
 - `/eyes_controller/follow_joint_trajectory`
+
+**Publishes on (i2Head mode):**
+- `/i2head/joint_commands` (`trajectory_msgs/JointTrajectory`) – servo targets in degrees for `i2head_bridge_node` when `i2head_enabled` is `true`
 
 **Priority-based arbitration:**
 - 3 = GESTURE (highest priority)
@@ -96,6 +114,11 @@ Receives movement commands and controls the robot's head and eyes via `FollowJoi
 2. Applies joint limits
 3. Sends trajectory to the appropriate controller
 4. Supports gestures: shake and nod
+5. Idle movement: when no faces have been detected for `idle_face_timeout` seconds,
+   a timer generates random low-priority head pan and eye movements (similar to the
+   old `face_tracker_movement` idle behaviour). Movement time scales with the pan
+   travel distance and the next movement happens after the move plus a random delay.
+   Eyes are biased to look in the direction of the head movement.
 
 ### ROS2 Parameters
 
@@ -119,10 +142,18 @@ Receives movement commands and controls the robot's head and eyes via `FollowJoi
 | `head_joint_names` | string[] | [head_pan_joint, head_pitch_joint] | Head joint names |
 | `eye_joint_names` | string[] | [eye_horizontal_joint, eye_vertical_joint] | Eye joint names |
 | `default_trajectory_duration` | double | 0.3 | Default trajectory duration (s) |
+| `enable_idle_movement` | bool | true | Enable random idle movements |
+| `idle_check_interval` | double | 5.0 | Initial idle timer period (s) |
+| `idle_face_timeout` | double | 2.0 | Time without detected faces before idling starts (s) |
+| `idle_full_pan_movement_time` | double | 4.0 | Time for a full-range pan movement (s) |
+| `idle_min_movement_time` | double | 0.75 | Minimum duration of an idle movement (s) |
+| `idle_delay_min` | double | 0.5 | Minimum random delay between idle movements (s) |
+| `idle_delay_max` | double | 1.5 | Maximum random delay between idle movements (s) |
 
 ## idle
 
-(Planned) Random idle movements and idle-time behaviour.
+(Planned) Idle-time behaviour beyond the random head/eye movements already implemented
+in HeadMovementNode.
 
 ## Notes
 

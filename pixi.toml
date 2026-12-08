@@ -14,12 +14,16 @@ ROS_DISTRO = "humble"
 ROS_PYTHON_VERSION = "3"
 ROS_VERSION = "2"
 
+[target.unix.activation]
+scripts = ["scripts/pixi_activate.sh"]
+
 [target.unix.activation.env]
 ALSA_PLUGIN_DIR = "/usr/lib/x86_64-linux-gnu/alsa-lib"
 AMENT_PREFIX_PATH = "$CONDA_PREFIX"
 CMAKE_PREFIX_PATH = "$CONDA_PREFIX:$CONDA_PREFIX/x86_64-conda-linux-gnu/sysroot/usr"
 COLCON_PREFIX_PATH = ""
 LD_LIBRARY_PATH = "$CONDA_PREFIX/lib:$CONDA_PREFIX/lib/python3.12/site-packages/nvidia/cu13/lib:$CONDA_PREFIX/opt/rviz_ogre_vendor/lib"
+PKG_CONFIG_PATH = "$CONDA_PREFIX/lib/pkgconfig:$CONDA_PREFIX/share/pkgconfig"
 PYTHONPATH = "$CONDA_PREFIX/lib/python3.12/site-packages:$CONDA_PREFIX/lib/python312/site-packages"
 ROS_PACKAGE_PATH = ""
 
@@ -98,7 +102,7 @@ nvidia-cudnn-cu12 = "==9.*"
 
 [tasks]
 sync-submodules = { cmd = "git submodule update --init --recursive src/dynamixel-workbench src/dynamixel-workbench-msgs", description = "Fetch source dependencies checked into .gitmodules" }
-build = { cmd = "colcon build --symlink-install", depends-on = ["sync-submodules"], inputs = ["src"], outputs = ["install/setup.sh"], description = "Build the ROS 2 workspace" }
+build = { cmd = "colcon build --symlink-install", depends-on = ["sync-submodules"], inputs = ["src", "colcon.meta"], outputs = ["install/setup.sh"], description = "Build the ROS 2 workspace" }
 test = { cmd = "colcon test --python-testing pytest --event-handlers console_direct+ && colcon test-result --verbose", description = "Run ROS 2 package tests" }
 lint = { cmd = "ruff check . && ruff format --check .", description = "Run Ruff lint and formatting checks" }
 typecheck = { cmd = "basedpyright", description = "Run BasedPyright across the Python workspace" }
@@ -123,6 +127,11 @@ unified-arms-fake = { cmd = "bash -c 'source install/local_setup.bash && exec ro
 hand-gestures = { cmd = "bash -c 'source install/local_setup.bash && exec ros2 run hand_gestures hand_gestures_node \"$@\"' --", description = "Launch the hand gestures node" }
 hand-client-tester = { cmd = "bash -c 'source install/local_setup.bash && exec python client/hand_client_tester.py \"$@\"' --", description = "Run the interactive hand gesture client" }
 head-gestures-tester = { cmd = "bash -c 'source install/local_setup.bash && exec python client/head_gesture_client.py \"$@\"' --", description = "Run the interactive head gesture client" }
+i2head = { cmd = "bash -c 'source install/local_setup.bash && exec bash scripts/start_i2head.sh \"$@\"' --", description = "Launch the i2Head serial bridge and FACS expression node" }
+i2head-bridge = { cmd = "bash -c 'source install/local_setup.bash && exec ros2 run inmoov_i2 i2head_bridge --ros-args -p joint_config:=config/i2head.yaml \"$@\"' --", description = "Launch the i2Head ROS 2-to-Arduino serial bridge" }
+i2head-facs = { cmd = "bash -c 'source install/local_setup.bash && exec ros2 run behaviour facs --ros-args -p facs_config:=config/i2head_facs.yaml \"$@\"' --", description = "Launch the i2Head FACS facial expression node" }
+i2head-face-tracking = { cmd = "bash -c 'source install/local_setup.bash && exec ros2 launch robot face_tracking.launch.py \"$@\"' --", description = "Launch the i2Head Face tracking" }
+i2head-tester = { cmd = "bash -c 'exec python client/i2head_tester.py \"$@\"' --", description = "Run the interactive i2Head serial servo tester" }
 tts = { cmd = "bash -lc 'source install/local_setup.sh && ros2 run tts_package service'", description = "Launch the text-to-speech node" }
 tts-client = { cmd = "bash -lc 'source install/local_setup.sh && ros2 run tts_package client'", description = "Launch the text-to-speech client" }
 sst = { cmd = "bash -lc 'source install/local_setup.bash && ros2 launch sst_package sst.launch.py'", description = "Launch speech-to-text using the system input device" }

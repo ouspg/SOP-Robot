@@ -29,7 +29,7 @@ setup(
     maintainer_email="na@example.com",
     description="Package for SOP-Robot Perception",
     license="TODO: License declaration",
-    tests_require=["pytest"],
+    extras_require={'test': ['pytest']},
     entry_points={
         "console_scripts": [
             "face_detection = perception.face_detection.node.face_detection_node:main",

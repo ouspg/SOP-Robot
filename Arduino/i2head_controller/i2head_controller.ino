@@ -81,7 +81,7 @@ void testAll() {
 
         Serial.print(F("TEST:ch"));
         Serial.print(ch);
-        Serial.print(': ');
+        Serial.print(F(": "));
         Serial.print(aMin);
         Serial.print(F(" -> "));
         Serial.println(aMax);
@@ -157,21 +157,27 @@ void loop() {
         }
         if (s == F("HOME")) { home(); return; }
         if (s.startsWith(F("CFG:"))) {
-            int16_t v[7], idx = 0, pos = 4;
+            int16_t v[7] = {0};
+            int idx = 0, pos = 4;
             for (; idx < 7; idx++) {
                 int c = s.indexOf(':', pos);
                 v[idx] = s.substring(pos, c < 0 ? s.length() : c).toInt();
-                if (c < 0) break;
+                if (c < 0) {
+                    idx++;
+                    break;
+                }
                 pos = c + 1;
             }
-            uint8_t ch = v[0];
-            if (ch < MAX_CH) {
+            if (idx == 7 && v[0] >= 0 && v[0] < MAX_CH) {
+                uint8_t ch = (uint8_t)v[0];
                 minPulse[ch] = v[1]; maxPulse[ch] = v[2];
                 minAngle[ch] = v[3]; maxAngle[ch] = v[4];
                 homeAngle[ch] = v[5]; reversed[ch] = (v[6] == 1);
                 configured[ch] = true;
                 if (ch >= numCh) numCh = ch + 1;
                 Serial.print(F("CFG_OK:")); Serial.println(ch);
+            } else {
+                Serial.println(F("ERR:cfg"));
             }
             return;
         }
@@ -183,7 +189,8 @@ void loop() {
         }
 
         if (cfgDone) {
-            uint8_t cnt = 0, pos = 0;
+            uint8_t cnt = 0;
+            int pos = 0;
             while (pos < (int)s.length()) {
                 int c = s.indexOf(':', pos), cm = s.indexOf(',', pos);
                 if (c < 0) break;

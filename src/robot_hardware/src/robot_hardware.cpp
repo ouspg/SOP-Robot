@@ -36,16 +36,16 @@ namespace robot_hardware
     // Init dynamixel workbench
 
 
-    RCLCPP_INFO(
-        logger_,
-        "%s", info_.hardware_parameters.at("use_fake") );
-    if (
-        info_.hardware_parameters.find("use_fake") != info_.hardware_parameters.end() &&
-        info_.hardware_parameters.at("use_fake") == "true")
+    const auto use_fake_it = info_.hardware_parameters.find("use_fake");
+    if (use_fake_it != info_.hardware_parameters.end())
     {
-      use_fake_ = true;
-      RCLCPP_INFO(logger_, "fake mode");
-      return CallbackReturn::SUCCESS;
+      RCLCPP_INFO(logger_, "%s", use_fake_it->second.c_str());
+      if (use_fake_it->second == "true")
+      {
+        use_fake_ = true;
+        RCLCPP_INFO(logger_, "fake mode");
+        return CallbackReturn::SUCCESS;
+      }
     }
     auto usb_port = info_.hardware_parameters.at("usb_port");
     auto baud_rate = std::stoi(info_.hardware_parameters.at("baud_rate"));
@@ -60,7 +60,7 @@ namespace robot_hardware
     auto cfg_file = info_.hardware_parameters["dynamixel_info"];
     if (!load_dynamixel_config(cfg_file))
     {
-      RCLCPP_ERROR(logger_, "Could not load dynamixel config from path: %s", cfg_file);
+      RCLCPP_ERROR(logger_, "Could not load dynamixel config from path: %s", cfg_file.c_str());
       return CallbackReturn::ERROR;
     }
 
@@ -224,7 +224,7 @@ namespace robot_hardware
         {
           RCLCPP_ERROR(logger_, "Still can't find Dynamixel ID '%d'", dxl.second);
           RCLCPP_ERROR(logger_, "%s", log);
-          RCLCPP_ERROR(logger_, "Skipping...", dxl.second);
+          RCLCPP_ERROR(logger_, "Skipping Dynamixel ID '%u'...", dxl.second);
           continue;
         }
       }
@@ -284,7 +284,7 @@ namespace robot_hardware
       DynamixelGroup group;
       group.servos[dxl.first] = dxl.second;
 
-      RCLCPP_INFO(logger_, "Servo count: %d", group.servos.size());
+      RCLCPP_INFO(logger_, "Servo count: %zu", group.servos.size());
 
       const ControlItem *goal_position = dxl_wb_.getItemInfo(dxl.second, "Goal_Position");
       group.write_control_items[ControlItemType::DesiredPos] = goal_position;
@@ -345,8 +345,15 @@ namespace robot_hardware
       const auto present_vel = ctrl_items.at(ControlItemType::PresentVel);
       const auto present_curr = ctrl_items.at(ControlItemType::PresentCurrent);
 
-      RCLCPP_INFO(logger_, "desired_pos: %p, desired_vel: %p, desired_acc: %p, present_pos: %p, present_vel: %p, present_current: %p",
-                  desired_pos, desired_vel, desired_acc, present_pos, present_vel, present_curr);
+      RCLCPP_INFO(
+          logger_,
+          "desired_pos: %p, desired_vel: %p, desired_acc: %p, present_pos: %p, present_vel: %p, present_current: %p",
+          static_cast<const void *>(desired_pos),
+          static_cast<const void *>(desired_vel),
+          static_cast<const void *>(desired_acc),
+          static_cast<const void *>(present_pos),
+          static_cast<const void *>(present_vel),
+          static_cast<const void *>(present_curr));
 
       if (desired_pos != nullptr)
       {
@@ -485,16 +492,15 @@ namespace robot_hardware
     const auto servos = group.servos;
     const auto ctrl_items = group.write_control_items;
 
-    uint8_t id_array[servos.size()];
+    std::vector<uint8_t> id_array(servos.size());
     uint8_t id_cnt = 0;
 
     // int32_t get_current[dynamixel_.size()];
-    int32_t get_velocity[servos.size()];
-    int32_t get_position[servos.size()];
+    std::vector<int32_t> get_velocity(servos.size());
+    std::vector<int32_t> get_position(servos.size());
 
     const auto present_pos = ctrl_items.at(ControlItemType::PresentPos);
     const auto present_vel = ctrl_items.at(ControlItemType::PresentVel);
-    const auto present_curr = ctrl_items.at(ControlItemType::PresentCurrent);
 
     for (auto const &dxl : servos)
     {
@@ -502,7 +508,7 @@ namespace robot_hardware
     }
 
     result = dxl_wb_.syncRead(group.read_handler_id,
-                              id_array,
+                              id_array.data(),
                               servos.size(),
                               &log);
     if (!result)
@@ -526,11 +532,11 @@ namespace robot_hardware
     }*/
 
     result = dxl_wb_.getSyncReadData(group.read_handler_id,
-                                     id_array,
+                                     id_array.data(),
                                      id_cnt,
                                      present_vel->address,
                                      present_vel->data_length,
-                                     get_velocity,
+                                     get_velocity.data(),
                                      &log);
     if (!result)
     {
@@ -539,11 +545,11 @@ namespace robot_hardware
     }
 
     result = dxl_wb_.getSyncReadData(group.read_handler_id,
-                                     id_array,
+                                     id_array.data(),
                                      id_cnt,
                                      present_pos->address,
                                      present_pos->data_length,
-                                     get_position,
+                                     get_position.data(),
                                      &log);
     if (!result)
     {
@@ -620,12 +626,12 @@ namespace robot_hardware
 
     const auto servos = group.servos;
 
-    uint8_t id_array[servos.size()];
+    std::vector<uint8_t> id_array(servos.size());
     uint8_t id_cnt = 0;
 
-    int32_t dynamixel_position[servos.size()];
-    int32_t dynamixel_max_velocity[servos.size()];
-    int32_t dynamixel_acceleration[servos.size()];
+    std::vector<int32_t> dynamixel_position(servos.size());
+    std::vector<int32_t> dynamixel_max_velocity(servos.size());
+    std::vector<int32_t> dynamixel_acceleration(servos.size());
 
     for (const auto &servo : servos)
     {
@@ -659,7 +665,7 @@ namespace robot_hardware
     if (group.write_handlers.find(WriteHandlerType::Pos) != group.write_handlers.end())
     {
       result = dxl_wb_.syncWrite(group.write_handlers.at(WriteHandlerType::Pos),
-                                 id_array, id_cnt, dynamixel_position, 1, &log);
+                                 id_array.data(), id_cnt, dynamixel_position.data(), 1, &log);
       if (!result)
       {
         RCLCPP_ERROR(logger_, "%s", log);
@@ -671,7 +677,7 @@ namespace robot_hardware
     if (group.write_handlers.find(WriteHandlerType::Vel) != group.write_handlers.end())
     {
       result = dxl_wb_.syncWrite(group.write_handlers.at(WriteHandlerType::Vel),
-                                 id_array, id_cnt, dynamixel_max_velocity, 1, &log);
+                                 id_array.data(), id_cnt, dynamixel_max_velocity.data(), 1, &log);
       if (!result)
       {
         RCLCPP_ERROR(logger_, "%s", log);
@@ -683,7 +689,7 @@ namespace robot_hardware
     if (group.write_handlers.find(WriteHandlerType::Acc) != group.write_handlers.end())
     {
       result = dxl_wb_.syncWrite(group.write_handlers.at(WriteHandlerType::Acc),
-                                 id_array, id_cnt, dynamixel_acceleration, 1, &log);
+                                 id_array.data(), id_cnt, dynamixel_acceleration.data(), 1, &log);
       if (!result)
       {
         RCLCPP_ERROR(logger_, "%s", log);

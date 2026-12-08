@@ -8,6 +8,16 @@
   <maintainer email="na@example.com">na</maintainer>
   <license>MIT</license>
 
+  <exec_depend>builtin_interfaces</exec_depend>
+  <exec_depend>control_msgs</exec_depend>
+  <exec_depend>core</exec_depend>
+  <exec_depend>face_tracker_msgs</exec_depend>
+  <exec_depend>interface</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>trajectory_msgs</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+
   <export>
     <build_type>ament_python</build_type>
   </export>
