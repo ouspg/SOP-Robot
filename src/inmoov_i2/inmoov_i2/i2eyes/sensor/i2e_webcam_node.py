@@ -48,6 +48,7 @@ class I2eCv2Webcam:
         self.capture.set(cv2.CAP_PROP_FPS, fps)
         fourcc_fn = getattr(cv2, 'VideoWriter_fourcc', cv2.VideoWriter.fourcc)
         self.capture.set(cv2.CAP_PROP_FOURCC, fourcc_fn('M', 'J', 'P', 'G'))
+        self.capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     def is_valid(self) -> bool:
         return self.capture.isOpened()
@@ -83,7 +84,7 @@ class I2eWebcamSensor(SensorBase):
             f'topic={topic_name}'
         )
 
-        self.publisher = self.node.create_publisher(Image, topic_name, 5)
+        self.publisher = self.node.create_publisher(Image, topic_name, 1)
         self.webcam = I2eCv2Webcam(camera_index, camera_width, camera_height, camera_fps, node)
 
     def read(self) -> None:

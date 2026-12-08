@@ -52,6 +52,7 @@ class I2HeadBridgeNode(Node):
         # --- Load full servo configuration from YAML ---
         self.servos: dict[str, dict[str, Any]] = {}  # joint_name -> servo config dict
         self.joint_map: dict[str, int] = {}  # joint_name -> channel
+        self._last_sent_angle: dict[int, int] = {}  # channel -> last commanded degree
         self.num_channels = 0
 
         if config_path and os.path.isfile(config_path):
@@ -161,6 +162,9 @@ class I2HeadBridgeNode(Node):
         # Move to home (firmware prints "Setting servos to HOME" then "HOME_OK")
         self.serial.write(b'HOME\n')
         self._wait_for_home_ok()
+        self._last_sent_angle = {
+            int(cfg['channel']): round(float(cfg.get('home', 90))) for cfg in self.servos.values()
+        }
 
         self.get_logger().info(f'Configured {sent} servos on Arduino')
 
@@ -175,6 +179,7 @@ class I2HeadBridgeNode(Node):
         positions = list(points[0].positions)
         pairs: list[str] = []
         summary_parts: list[str] = []
+        pending_angles: dict[int, int] = {}
         for i, joint_name in enumerate(msg.joint_names):
             cfg = self.servos.get(joint_name)
             if cfg is None:
@@ -184,7 +189,10 @@ class I2HeadBridgeNode(Node):
             ch = cfg['channel']
             angle = positions[i] if i < len(positions) else 0.0
             angle_deg = round(angle)
+            if self._last_sent_angle.get(ch) == angle_deg:
+                continue
 
+            pending_angles[ch] = angle_deg
             pairs.append(f'{ch}:{angle_deg}')
             summary_parts.append(f'{joint_name}={angle_deg}°')
 
@@ -198,6 +206,7 @@ class I2HeadBridgeNode(Node):
         try:
             self.serial.write(cmd.encode())
             feedback = self._read_line()
+            self._last_sent_angle.update(pending_angles)
             if feedback:
                 fb_msg = String()
                 fb_msg.data = feedback

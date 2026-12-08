@@ -33,6 +33,13 @@ def generate_launch_description():
         executable='face_track',
         name='face_track_node',
         output='screen',
+        parameters=[
+            {
+                'head_movement_threshold': 0.03,
+                'centering_gain': 0.75,
+                'tracking_goal_min_interval': 0.05,
+            }
+        ],
     )
 
     head_movement_node = Node(
@@ -43,6 +50,7 @@ def generate_launch_description():
         parameters=[
             {
                 'enable_gesture_commands': False,
+                'i2head_eyes_enabled': False,
             }
         ],
     )

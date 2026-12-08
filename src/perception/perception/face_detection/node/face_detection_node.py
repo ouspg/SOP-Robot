@@ -81,7 +81,7 @@ class FaceDetectionNode(Node):
 
         self.fps_tracker = FPSTracker()
 
-        self.face_img_pub = CvBridgePublisher(self, face_image_topic)
+        self.face_img_pub = CvBridgePublisher(self, face_image_topic, queue_size=1)
         self.get_logger().info(f"publisher ['{self.face_img_pub.publisher.topic_name}'] added.")
 
         self.face_pub = self.create_publisher(Faces, face_topic, 1)
@@ -137,7 +137,7 @@ class FaceDetectionNode(Node):
         try:
             self.face_img_pub.publish(debug_frame)
         except CvBridgeError as e:
-            self.logger.warn("Could not convertros img to opencv image: :", e)
+            self.get_logger().warning(f'Could not convert ROS img to OpenCV image: {e}')
 
         if len(msg_faces) > 0:
             self.face_pub.publish(Faces(faces=msg_faces))

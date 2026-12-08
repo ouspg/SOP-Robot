@@ -51,10 +51,10 @@ class FaceTrackNode(Node):
         self.middle_x = camera_resolution_x / 2
         self.middle_y = camera_resolution_y / 2
 
-        self.goal_publisher = self.create_publisher(HeadMovementGoal, '/head_move_goal', 10)
+        self.goal_publisher = self.create_publisher(HeadMovementGoal, '/head_move_goal', 1)
         self.get_logger().info(f'Publisher [{self.goal_publisher.topic_name}] added.')
 
-        self.create_subscription(Faces, '/faces', self.face_list_callback, 2)
+        self.create_subscription(Faces, '/faces', self.face_list_callback, 1)
 
         self.last_published_tracking_goal = 0.0
         self.get_logger().info('Node [face_track] initialized (i2head).')

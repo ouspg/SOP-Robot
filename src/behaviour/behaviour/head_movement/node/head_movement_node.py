@@ -184,13 +184,13 @@ class HeadMovementNode(Node):
 
         # Direct JointTrajectory publisher for i2Head bridge
         self.i2head_pub = (
-            self.create_publisher(JointTrajectory, self.i2head_topic, 10)
+            self.create_publisher(JointTrajectory, self.i2head_topic, 1)
             if self.i2head_enabled
             else None
         )
 
         # Subscriptions
-        self.create_subscription(HeadMovementGoal, '/head_move_goal', self.move_goal_callback, 10)
+        self.create_subscription(HeadMovementGoal, '/head_move_goal', self.move_goal_callback, 1)
         self.create_subscription(
             JointTrajectoryControllerState,
             '/head_controller/controller_state',
@@ -207,7 +207,7 @@ class HeadMovementNode(Node):
             self.create_subscription(
                 String, '/head_gesture_command', self.head_gesture_callback, 10
             )
-        self.create_subscription(Faces, '/faces', self.faces_callback, 10)
+        self.create_subscription(Faces, '/faces', self.faces_callback, 1)
 
         # Idle movement timer: fires long after the face timeout, so it only runs
         # when no face has been tracked recently (like face_tracker_movement).
