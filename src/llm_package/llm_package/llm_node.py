@@ -33,7 +33,6 @@ def load_local_environment():
     project_root = Path(os.environ.get('SOP_ROBOT_ROOT', Path.cwd())).resolve()
     load_dotenv(project_root / '.env.local')
 
-# toinen url muuttuja tänne joka johtaa defaultti lehmukseen
 class LLMNode(Node):
     def __init__(self):
         super().__init__('llm_node')
@@ -69,7 +68,6 @@ class LLMNode(Node):
             self.speech_callback,
             10,
         )
-        #toinen clientti tähän mihin urli defaulttii
         self.client = OpenAI(
             base_url=self.base_url,
             api_key=api_key,
@@ -119,7 +117,6 @@ class LLMNode(Node):
             max_tokens=512,
             empty_error='The transcript correction was empty.',
         )
-    # tähän pitää saada tunkattua että käyttää defaultti AI modelia
     def answer_user(self, corrected):
         messages = [
             {'role': 'system', 'content': RESPONSE_PROMPT},
@@ -146,7 +143,6 @@ class LLMNode(Node):
         )
         self.history = self.history[-MAX_HISTORY_MESSAGES:]
         return answer
-    #tätä pitää muokata niin että osaa kutsua RAG tehdessä vastauksen ja defaulttia kun tunnistaa puhetta
     def complete(self, messages, max_tokens, empty_error):
         finish_reason = None
         for token_budget in (max_tokens, max_tokens * 2):
